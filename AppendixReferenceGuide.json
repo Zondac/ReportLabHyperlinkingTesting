@@ -1,0 +1,38 @@
+[
+  {
+    "title": "Appendix A",
+    "anchor": "appendix_a",
+    "text": [
+      "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed non risus.",
+      "Vestibulum auctor dapibus neque. Lorem ipsum dolor sit amet, consectetur adipiscing elit.",
+      "Suspendisse in justo eu magna luctus suscipit."
+    ]
+  },
+  {
+    "title": "Appendix B",
+    "anchor": "appendix_b",
+    "text": [
+      "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt.",
+      "Praesent libero. Sed cursus ante dapibus diam.",
+      "Donec sodales sagittis magna. Sed consequat, leo eget bibendum sodales."
+    ]
+  },
+  {
+    "title": "Reference Notes",
+    "anchor": "reference_notes",
+    "text": [
+      "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer nec odio.",
+      "Praesent libero. Sed cursus ante dapibus diam. Sed nisi.",
+      "Nulla quis sem at nibh elementum imperdiet. Duis sagittis ipsum."
+    ]
+  },
+  {
+    "title": "Further Reading",
+    "anchor": "further_reading",
+    "text": [
+      "Lorem ipsum dolor sit amet, consectetur adipiscing elit.",
+      "Curabitur sodales ligula in libero. Sed dignissim lacinia nunc.",
+      "Curabitur tortor. Pellentesque nibh. Aenean quam."
+    ]
+  }
+]

@@ -1,3 +1,6 @@
+from pathlib import Path
+import json
+
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.enums import TA_JUSTIFY, TA_LEFT
@@ -12,7 +15,61 @@ from reportlab.platypus import (
 from reportlab.lib import colors
 
 
-def build_lorem_pdf(output_path="lorem_ipsum.pdf"):
+OUTPUT_PDF_PATH = "lorem_ipsum.pdf"
+MAIN_JSON_PATH = Path("DocumentationStructuredOutline.json")
+APPENDIX_JSON_PATH = Path("AppendixReferenceGuide.json")
+
+
+def load_sections(json_path):
+    with open(json_path, "r", encoding="utf-8") as f:
+        sections = json.load(f)
+
+    if not isinstance(sections, list):
+        raise ValueError(f"{json_path} root must be a list of chapter objects")
+
+    for index, section in enumerate(sections, start=1):
+        if not isinstance(section, dict):
+            raise ValueError(f"{json_path} section {index} must be an object")
+
+        for required_key in ("title", "anchor", "text"):
+            if required_key not in section:
+                raise ValueError(
+                    f"{json_path} section {index} is missing required key: {required_key}"
+                )
+
+        if not isinstance(section["text"], list):
+            raise ValueError(
+                f'{json_path} section {index} field "text" must be a list of strings'
+            )
+
+    return sections
+
+
+def load_all_sections():
+    main_sections = load_sections(MAIN_JSON_PATH)
+    appendix_sections = load_sections(APPENDIX_JSON_PATH)
+
+    if len(main_sections) < 2:
+        raise ValueError(f"{MAIN_JSON_PATH} must contain at least 2 chapters")
+
+    ordered_sections = []
+    ordered_sections.extend(main_sections[:2])
+    ordered_sections.extend(appendix_sections)
+    ordered_sections.extend(main_sections[2:])
+
+    seen_anchors = set()
+    for section in ordered_sections:
+        anchor = section["anchor"]
+        if anchor in seen_anchors:
+            raise ValueError(f'Duplicate anchor detected across files: "{anchor}"')
+        seen_anchors.add(anchor)
+
+    return ordered_sections
+
+
+def build_lorem_pdf(output_path=OUTPUT_PDF_PATH):
+    sections = load_all_sections()
+
     doc = SimpleDocTemplate(
         output_path,
         pagesize=A4,
@@ -47,38 +104,9 @@ def build_lorem_pdf(output_path="lorem_ipsum.pdf"):
         textColor=colors.blue,
     ))
 
-    sections = [
-        {
-            "title": "Introduction",
-            "anchor": "intro",
-            "text": [
-                "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed non risus.",
-                "Suspendisse lectus tortor, dignissim sit amet, adipiscing nec, ultricies sed, dolor.",
-            ],
-        },
-        {
-            "title": "Main Content",
-            "anchor": "main_content",
-            "text": [
-                "Cras elementum ultrices diam. Maecenas ligula massa, varius a, semper congue, euismod non, mi.",
-                "Proin porttitor, orci nec nonummy molestie, enim est eleifend mi, non fermentum diam nisl sit amet erat.",
-                "Lorem ipsum dolor sit amet again, to create another clickable Lorem entry.",
-            ],
-        },
-        {
-            "title": "Conclusion",
-            "anchor": "conclusion",
-            "text": [
-                "Duis arcu massa, scelerisque vitae, consequat in, pretium a, enim.",
-                "Lorem ipsum dolor sit amet once more for the Lorem index.",
-            ],
-        },
-    ]
-
-    # Collect every Lorem occurrence
     lorem_occurrences = []
     lorem_counter = 1
-    for section_index, section in enumerate(sections, start=1):
+    for section in sections:
         for para_index, para in enumerate(section["text"], start=1):
             if "Lorem" in para:
                 lorem_anchor = f"lorem_{lorem_counter}"
@@ -91,7 +119,6 @@ def build_lorem_pdf(output_path="lorem_ipsum.pdf"):
 
     flowables = []
 
-    # First TOC: sections
     flowables.append(Paragraph("Table of Contents", styles["Title"]))
     flowables.append(Spacer(1, 18))
 
@@ -112,7 +139,6 @@ def build_lorem_pdf(output_path="lorem_ipsum.pdf"):
     flowables.append(Spacer(1, 24))
     flowables.append(PageBreak())
 
-    # Second TOC: every Lorem occurrence
     flowables.append(Paragraph('Table of Contents: "Lorem" Occurrences', styles["Title"]))
     flowables.append(Spacer(1, 18))
 
@@ -131,7 +157,6 @@ def build_lorem_pdf(output_path="lorem_ipsum.pdf"):
     flowables.append(lorem_toc_table)
     flowables.append(PageBreak())
 
-    # Content sections
     lorem_global_counter = 1
     for section in sections:
         flowables.append(Paragraph(
@@ -143,7 +168,6 @@ def build_lorem_pdf(output_path="lorem_ipsum.pdf"):
         for para in section["text"]:
             if "Lorem" in para:
                 lorem_anchor = f"lorem_{lorem_global_counter}"
-                # Put the anchor right before the paragraph containing Lorem
                 para = para.replace("Lorem", f'<a name="{lorem_anchor}"/>Lorem', 1)
                 lorem_global_counter += 1
 
